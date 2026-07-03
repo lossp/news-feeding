@@ -1,0 +1,7 @@
+.env
+data/*.db
+data/*.sqlite
+data/state.json
+bin/
+dist/
+.DS_Store

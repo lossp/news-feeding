@@ -1,0 +1,15 @@
+[Unit]
+Description=Macro Alert Telegram notifier
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/macro-alert
+EnvironmentFile=/opt/macro-alert/.env
+ExecStart=/opt/macro-alert/macro-alert
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

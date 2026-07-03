@@ -1,0 +1,28 @@
+[
+  {
+    "id": "cpi-2026-07",
+    "title": "US CPI",
+    "country": "US",
+    "category": "Inflation",
+    "importance": "high",
+    "release_time": "2026-07-15T20:30:00+08:00",
+    "period": "Jun 2026",
+    "previous": "3.2%",
+    "forecast": "3.1%",
+    "actual": "",
+    "source": "sample"
+  },
+  {
+    "id": "jobless-claims-2026-07-09",
+    "title": "Initial Jobless Claims",
+    "country": "US",
+    "category": "Labor",
+    "importance": "medium",
+    "release_time": "2026-07-09T20:30:00+08:00",
+    "period": "Week ending Jul 4, 2026",
+    "previous": "236K",
+    "forecast": "235K",
+    "actual": "",
+    "source": "sample"
+  }
+]
