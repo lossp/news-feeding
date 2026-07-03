@@ -62,9 +62,11 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
+			slog.Info("scheduler stopping")
 			return ctx.Err()
 		case now := <-ticker.C:
 			localNow := now.In(s.location)
+			slog.Debug("scheduler tick", "now", localNow.Format(time.RFC3339))
 			if localNow.Hour() == s.dailyDigestHour && localNow.Minute() == 0 {
 				if err := s.sendDailyDigest(ctx, localNow); err != nil {
 					slog.Error("daily digest failed", "error", err)
@@ -80,6 +82,7 @@ func (s *Scheduler) Run(ctx context.Context) error {
 func (s *Scheduler) sendDailyDigest(ctx context.Context, now time.Time) error {
 	key := "digest:" + now.Format("2006-01-02")
 	if s.state.WasSent(key) {
+		slog.Debug("daily digest already sent", "key", key)
 		return nil
 	}
 
@@ -89,13 +92,18 @@ func (s *Scheduler) sendDailyDigest(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	slog.Info("daily digest prepared", "key", key, "events", len(events), "from", start.Format(time.RFC3339), "to", end.Format(time.RFC3339))
 
 	text := formatDigest(now, events, s.location)
 	if err := s.notifier.Send(ctx, text); err != nil {
 		return err
 	}
 
-	return s.state.MarkSent(key, now)
+	if err := s.state.MarkSent(key, now); err != nil {
+		return err
+	}
+	slog.Info("daily digest sent", "key", key, "events", len(events))
+	return nil
 }
 
 func (s *Scheduler) checkReleased(ctx context.Context, now time.Time) error {
@@ -105,6 +113,7 @@ func (s *Scheduler) checkReleased(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	slog.Debug("release check loaded events", "events", len(events), "from", from.Format(time.RFC3339), "to", to.Format(time.RFC3339))
 
 	for _, event := range events {
 		if !event.Released(now) || !event.HasActual() {
@@ -113,8 +122,17 @@ func (s *Scheduler) checkReleased(ctx context.Context, now time.Time) error {
 
 		key := "released:" + event.ID + ":" + event.Actual
 		if s.state.WasSent(key) {
+			slog.Debug("release alert already sent", "event_id", event.ID, "key", key)
 			continue
 		}
+
+		slog.Info("released event detected",
+			"event_id", event.ID,
+			"title", event.Title,
+			"actual", event.Actual,
+			"forecast", event.Forecast,
+			"previous", event.Previous,
+		)
 
 		summary, err := s.interpreter.Interpret(ctx, event)
 		if err != nil {
@@ -128,6 +146,7 @@ func (s *Scheduler) checkReleased(ctx context.Context, now time.Time) error {
 		if err := s.state.MarkSent(key, now); err != nil {
 			return err
 		}
+		slog.Info("release alert sent", "event_id", event.ID, "key", key)
 	}
 
 	return nil

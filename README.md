@@ -19,6 +19,8 @@ go run ./cmd/server
 
 Without Telegram or AI credentials, the service logs messages locally and uses a deterministic fallback summary. This makes the skeleton safe to run before secrets are configured.
 
+For VPS setup, Docker/systemd commands, and log settings, see [docs/deployment.md](docs/deployment.md).
+
 ## Configuration
 
 | Variable | Purpose |

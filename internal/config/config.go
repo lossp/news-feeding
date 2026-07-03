@@ -12,6 +12,8 @@ import (
 type Config struct {
 	AppEnv           string
 	Location         *time.Location
+	LogLevel         string
+	LogFormat        string
 	EventsFile       string
 	StateFile        string
 	PollInterval     time.Duration
@@ -49,6 +51,8 @@ func Load() (Config, error) {
 	return Config{
 		AppEnv:           getenv("APP_ENV", "local"),
 		Location:         location,
+		LogLevel:         getenv("LOG_LEVEL", "info"),
+		LogFormat:        getenv("LOG_FORMAT", "text"),
 		EventsFile:       getenv("EVENTS_FILE", "data/events.sample.json"),
 		StateFile:        getenv("STATE_FILE", "data/state.json"),
 		PollInterval:     time.Duration(pollSeconds) * time.Second,

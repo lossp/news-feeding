@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"sort"
 	"time"
@@ -43,6 +44,14 @@ func (s *JSONSource) ListEvents(_ context.Context, from time.Time, to time.Time)
 	sort.Slice(filtered, func(i, j int) bool {
 		return filtered[i].ReleaseTime.Before(filtered[j].ReleaseTime)
 	})
+
+	slog.Debug("events loaded from json source",
+		"path", s.path,
+		"total_events", len(events),
+		"filtered_events", len(filtered),
+		"from", from.Format(time.RFC3339),
+		"to", to.Format(time.RFC3339),
+	)
 
 	return filtered, nil
 }

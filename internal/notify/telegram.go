@@ -62,5 +62,6 @@ func (t *Telegram) Send(ctx context.Context, text string) error {
 		return fmt.Errorf("telegram returned status %s", resp.Status)
 	}
 
+	slog.Info("telegram message sent", "chat_id", t.chatID, "text_bytes", len(text))
 	return nil
 }

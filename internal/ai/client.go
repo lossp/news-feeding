@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -34,8 +35,11 @@ func NewClient(apiKey string, model string, baseURL string) *Client {
 
 func (c *Client) Interpret(ctx context.Context, event sources.Event) (string, error) {
 	if c.apiKey == "" {
+		slog.Info("ai api key not configured, using fallback summary", "event_id", event.ID, "title", event.Title)
 		return fallbackSummary(event), nil
 	}
+
+	slog.Info("requesting ai interpretation", "event_id", event.ID, "title", event.Title, "model", c.model)
 
 	prompt := fmt.Sprintf(`你是一个宏观经济交易提醒助手。请用中文简洁解读这个美国经济数据事件。
 
@@ -102,16 +106,19 @@ func (c *Client) Interpret(ctx context.Context, event sources.Event) (string, er
 	}
 
 	if strings.TrimSpace(decoded.OutputText) != "" {
+		slog.Info("ai interpretation received", "event_id", event.ID)
 		return strings.TrimSpace(decoded.OutputText), nil
 	}
 	for _, output := range decoded.Output {
 		for _, content := range output.Content {
 			if strings.TrimSpace(content.Text) != "" {
+				slog.Info("ai interpretation received", "event_id", event.ID)
 				return strings.TrimSpace(content.Text), nil
 			}
 		}
 	}
 
+	slog.Warn("ai response did not contain text, using fallback summary", "event_id", event.ID)
 	return fallbackSummary(event), nil
 }
 
