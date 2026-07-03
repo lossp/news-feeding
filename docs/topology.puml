@@ -1,0 +1,100 @@
+@startuml
+title Macro Alert Topology
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BorderColor #2F3A4A
+  BackgroundColor #F7F9FC
+}
+skinparam database {
+  BorderColor #2F3A4A
+  BackgroundColor #FFF8E7
+}
+skinparam cloud {
+  BorderColor #2F3A4A
+  BackgroundColor #EEF6FF
+}
+
+actor "You" as User
+
+cloud "US Data Sources" as DataSources {
+  component "Economic Calendar API\n(optional paid source)" as Calendar
+  component "BLS API\nCPI, PPI, Payrolls" as BLS
+  component "BEA API\nGDP, PCE, Income" as BEA
+  component "Census/FRED\nRetail, Housing, History" as OtherUS
+}
+
+node "VPS / Local Machine" as Runtime {
+  component "Go Service\ncmd/server" as Service
+  component "Scheduler\npoll + daily digest" as Scheduler
+  component "Source Adapter\nJSON now, APIs later" as Sources
+  component "Event Normalizer\nstandard event model" as Normalizer
+  database "State Store\nsent flags, duplicate guard" as State
+  component "Prompt Builder\nmarket context + event data" as Prompt
+  component "Notifier\nTelegram client" as Notifier
+}
+
+cloud "External AI Provider" as AI {
+  component "Claude / OpenAI / Gemini\nChinese interpretation" as Model
+}
+
+cloud "Telegram" as Telegram {
+  component "Telegram Bot API\n/sendMessage" as BotAPI
+  component "Private Chat / Channel" as Chat
+}
+
+User --> Chat : receives alerts
+
+Scheduler --> Sources : trigger polling\nand daily digest
+Sources --> Calendar : HTTP GET\nrelease time, forecast, actual
+Sources --> BLS : HTTP GET / JSON
+Sources --> BEA : HTTP GET / JSON
+Sources --> OtherUS : HTTP GET / JSON/RSS
+
+Calendar --> Sources : raw events
+BLS --> Sources : official data
+BEA --> Sources : official data
+OtherUS --> Sources : official/history data
+
+Sources --> Normalizer : raw data
+Normalizer --> Service : Event{id,title,time,\nprevious,forecast,actual}
+Service --> State : check sent key
+State --> Service : sent / not sent
+
+Service --> Prompt : released event\nor daily agenda
+Prompt --> Model : HTTPS request\nwith API key
+Model --> Prompt : concise Chinese summary
+
+Prompt --> Notifier : final message text
+Notifier --> BotAPI : HTTPS POST\nbot token + chat_id + text
+BotAPI --> Chat : push message
+Notifier --> State : mark sent after success
+
+note right of Sources
+Current scaffold reads:
+data/events.sample.json
+
+Next step:
+replace/add adapters for
+real US economic sources.
+end note
+
+note right of Notifier
+Telegram sending is just:
+POST https://api.telegram.org/bot<TOKEN>/sendMessage
+
+Required config:
+TELEGRAM_BOT_TOKEN
+TELEGRAM_CHAT_ID
+end note
+
+note bottom of Model
+AI does not fetch data first.
+Code fetches deterministic data;
+AI only interprets and writes
+the final Telegram wording.
+end note
+
+@enduml
